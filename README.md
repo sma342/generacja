@@ -15,3 +15,7 @@ Build a schema-driven code generator with Jinja2, generate binary serialization 
 1. python generator.py
 2. python server.py
 3. python client.py
+
+## Repository workflow
+- Run python scripts/auto_commit.py --message "<commit message>"
+- Provide a GitHub remote URL to push automatically

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import shutil
 import subprocess
 from pathlib import Path
 
@@ -10,6 +11,17 @@ def run(cmd: list[str], cwd: Path) -> str:
     if completed.returncode != 0:
         raise RuntimeError(f"Command failed: {' '.join(cmd)}\nSTDOUT:\n{completed.stdout}\nSTDERR:\n{completed.stderr}")
     return completed.stdout.strip()
+
+
+def push_to_github(root: Path, branch: str, remote: str) -> None:
+    gh_cli = shutil.which("gh")
+    if gh_cli:
+        if remote:
+            run(["git", "remote", "add", "origin", remote], root)
+        run(["gh", "repo", "create", "--source=.", "--remote=origin", "--push", "--public"], root)
+    else:
+        run(["git", "remote", "add", "origin", remote], root)
+        run(["git", "push", "-u", "origin", branch], root)
 
 
 def main() -> None:
@@ -38,8 +50,7 @@ def main() -> None:
         raise
 
     if args.remote:
-        run(["git", "remote", "add", "origin", args.remote], root)
-        run(["git", "push", "-u", "origin", args.branch], root)
+        push_to_github(root, args.branch, args.remote)
     else:
         print("Remote not provided; commit created locally")
 
