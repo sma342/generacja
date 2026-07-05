@@ -16,10 +16,12 @@ def main() -> None:
                 if not chunk:
                     break
                 data += chunk
-            payload = Telemetry.deserialize(data)
-            print(f"Server received: {payload.device_id}, {payload.name}, {payload.temperature}, {payload.active}")
-            reply = Telemetry(payload.device_id, f"{payload.name}-ack", payload.temperature + 1.0, not payload.active)
-            conn.sendall(reply.serialize())
+            if data:
+                payload = Telemetry.deserialize(data)
+                print(f"Server received: {payload.device_id}, {payload.name}, {payload.temperature}, {payload.active}")
+                reply = Telemetry(payload.device_id, f"{payload.name}-ack", payload.temperature + 1.0, not payload.active)
+                conn.sendall(reply.serialize())
+            conn.shutdown(socket.SHUT_WR)
 
 
 if __name__ == "__main__":
