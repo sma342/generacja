@@ -1,0 +1,2 @@
+#!/bin/sh
+python scripts/auto_commit.py --message "chore: auto commit" >/dev/null 2>&1
