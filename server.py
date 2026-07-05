@@ -1,5 +1,29 @@
 import socket
+import struct
 from generated.message import Telemetry
+
+
+def recv_frame(sock: socket.socket) -> bytes:
+    header = b""
+    while len(header) < 4:
+        chunk = sock.recv(4 - len(header))
+        if not chunk:
+            raise ConnectionError("peer closed connection")
+        header += chunk
+
+    size = struct.unpack("<I", header)[0]
+    body = b""
+    while len(body) < size:
+        chunk = sock.recv(size - len(body))
+        if not chunk:
+            raise ConnectionError("peer closed connection")
+        body += chunk
+    return body
+
+
+def send_frame(sock: socket.socket, payload: bytes) -> None:
+    header = struct.pack("<I", len(payload))
+    sock.sendall(header + payload)
 
 
 def main() -> None:
@@ -10,18 +34,11 @@ def main() -> None:
         print("Server listening on 127.0.0.1:5000")
         conn, addr = server.accept()
         with conn:
-            data = b""
-            while True:
-                chunk = conn.recv(4096)
-                if not chunk:
-                    break
-                data += chunk
-            if data:
-                payload = Telemetry.deserialize(data)
-                print(f"Server received: {payload.device_id}, {payload.name}, {payload.temperature}, {payload.active}")
-                reply = Telemetry(payload.device_id, f"{payload.name}-ack", payload.temperature + 1.0, not payload.active)
-                conn.sendall(reply.serialize())
-            conn.shutdown(socket.SHUT_WR)
+            data = recv_frame(conn)
+            payload = Telemetry.deserialize(data)
+            print(f"Server received: {payload.device_id}, {payload.name}, {payload.temperature}, {payload.active}")
+            reply = Telemetry(payload.device_id, f"{payload.name}-ack", payload.temperature + 1.0, not payload.active)
+            send_frame(conn, reply.serialize())
 
 
 if __name__ == "__main__":
