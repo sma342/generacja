@@ -1,0 +1,47 @@
+import struct
+
+
+class {{ schema.class_name }}:
+    def __init__(self, {% for field in schema.fields %}{{ field.name }}{% if not loop.last %}, {% endif %}{% endfor %}):
+        {% for field in schema.fields %}
+        self.{{ field.name }} = {{ field.name }}
+        {% endfor %}
+
+    def serialize(self) -> bytes:
+        payload = bytearray()
+        {% for field in schema.fields %}
+        {% if field.type == "int" %}
+        payload.extend(struct.pack("!i", self.{{ field.name }}))
+        {% elif field.type == "float" %}
+        payload.extend(struct.pack("!d", self.{{ field.name }}))
+        {% elif field.type == "bool" %}
+        payload.extend(struct.pack("?", self.{{ field.name }}))
+        {% elif field.type == "str" %}
+        encoded = self.{{ field.name }}.encode("utf-8")
+        payload.extend(struct.pack("!H", len(encoded)))
+        payload.extend(encoded)
+        {% endif %}
+        {% endfor %}
+        return bytes(payload)
+
+    @classmethod
+    def deserialize(cls, data: bytes):
+        offset = 0
+        {% for field in schema.fields %}
+        {% if field.type == "int" %}
+        {{ field.name }}, = struct.unpack_from("!i", data, offset)
+        offset += 4
+        {% elif field.type == "float" %}
+        {{ field.name }}, = struct.unpack_from("!d", data, offset)
+        offset += 8
+        {% elif field.type == "bool" %}
+        {{ field.name }}, = struct.unpack_from("?", data, offset)
+        offset += 1
+        {% elif field.type == "str" %}
+        length, = struct.unpack_from("!H", data, offset)
+        offset += 2
+        {{ field.name }} = data[offset:offset + length].decode("utf-8")
+        offset += length
+        {% endif %}
+        {% endfor %}
+        return cls({% for field in schema.fields %}{{ field.name }}{% if not loop.last %}, {% endif %}{% endfor %})

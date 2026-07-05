@@ -1,0 +1,10 @@
+{
+  "module_name": "message",
+  "class_name": "Telemetry",
+  "fields": [
+    {"name": "device_id", "type": "int"},
+    {"name": "name", "type": "str"},
+    {"name": "temperature", "type": "float"},
+    {"name": "active", "type": "bool"}
+  ]
+}
